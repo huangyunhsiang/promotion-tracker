@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>屏科大副教授升等進度追蹤</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, 'Microsoft JhengHei', 'PingFang TC', sans-serif; background: #eef2f7; color: #1a202c; min-height: 100vh; }
+
+    /* ── Header ── */
+    .header { background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%); color: white; padding: 20px 24px 16px; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .header h1 { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .header p  { font-size: 13px; opacity: 0.75; margin-top: 3px; }
+    .meta-inputs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .meta-inputs input, .meta-inputs select {
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
+      color: white; border-radius: 6px; padding: 5px 10px; font-size: 13px; outline: none;
+    }
+    .meta-inputs input::placeholder { color: rgba(255,255,255,0.6); }
+    .meta-inputs select option { background: #2b6cb0; color: white; }
+
+    /* ── Summary row ── */
+    .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; padding: 18px 20px 0; }
+    .sum-card { background: white; border-radius: 10px; padding: 14px 16px; box-shadow: 0 1px 6px rgba(0,0,0,0.09); cursor: pointer; transition: transform .15s, box-shadow .15s; border-left: 4px solid #cbd5e0; }
+    .sum-card:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+    .sum-card.ok    { border-color: #38a169; }
+    .sum-card.warn  { border-color: #dd6b20; }
+    .sum-card.bad   { border-color: #e53e3e; }
+    .sum-card .s-label { font-size: 12px; color: #718096; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .sum-card .s-score { font-size: 26px; font-weight: 700; margin: 4px 0 2px; }
+    .sum-card.ok .s-score   { color: #276749; }
+    .sum-card.warn .s-score { color: #c05621; }
+    .sum-card.bad .s-score  { color: #c53030; }
+    .sum-card .s-status { font-size: 12px; }
+    .sum-card.ok .s-status   { color: #38a169; }
+    .sum-card.warn .s-status { color: #dd6b20; }
+    .sum-card.bad .s-status  { color: #e53e3e; }
+
+    /* ── Tabs ── */
+    .tabs { display: flex; gap: 0; padding: 18px 20px 0; border-bottom: none; }
+    .tab-btn { padding: 9px 22px; font-size: 14px; font-weight: 600; border: none; background: #dde3ed; color: #4a5568; border-radius: 8px 8px 0 0; cursor: pointer; transition: background .15s, color .15s; margin-right: 4px; }
+    .tab-btn.active { background: white; color: #2b6cb0; box-shadow: 0 -2px 0 #2b6cb0 inset; }
+
+    /* ── Tab content ── */
+    .tab-content { display: none; padding: 0 20px 30px; }
+    .tab-content.active { display: block; }
+
+    /* ── Section card ── */
+    .section-card { background: white; border-radius: 0 10px 10px 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.09); padding: 20px; margin-bottom: 16px; }
+    .section-card:first-child { border-radius: 0 0 10px 10px; }
+
+    /* B限額選擇 */
+    .limit-selector { display: flex; gap: 10px; align-items: center; margin-bottom: 18px; padding: 12px 14px; background: #ebf4ff; border-radius: 8px; font-size: 13px; }
+    .limit-selector label { font-weight: 600; color: #2b6cb0; }
+    .limit-selector select { border: 1px solid #bee3f8; border-radius: 6px; padding: 4px 8px; font-size: 13px; background: white; color: #2d3748; }
+
+    /* ── Item row ── */
+    .item-group { margin-bottom: 22px; }
+    .item-group-title { font-size: 15px; font-weight: 700; color: #2d3748; padding-bottom: 8px; border-bottom: 2px solid #ebf4ff; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .item-group-title .badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 600; }
+    .badge-blue { background: #ebf8ff; color: #2b6cb0; }
+    .badge-green { background: #f0fff4; color: #276749; }
+    .badge-orange { background: #fffaf0; color: #c05621; }
+    .badge-red { background: #fff5f5; color: #c53030; }
+
+    .item-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid #f7f8fa; }
+    .item-row:last-child { border-bottom: none; }
+    .item-label { font-size: 14px; font-weight: 600; color: #2d3748; }
+    .item-desc  { font-size: 12px; color: #718096; margin-top: 3px; line-height: 1.5; white-space: pre-line; }
+    .item-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 140px; }
+    .score-input-wrap { display: flex; align-items: center; gap: 6px; }
+    .score-input-wrap span { font-size: 12px; color: #718096; }
+    .score-input { width: 75px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 5px 8px; font-size: 15px; font-weight: 700; text-align: center; color: #2d3748; outline: none; transition: border .15s; }
+    .score-input:focus { border-color: #2b6cb0; box-shadow: 0 0 0 3px rgba(43,108,176,0.12); }
+
+    /* Progress bar */
+    .prog-wrap { width: 140px; }
+    .prog-track { width: 100%; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .prog-fill  { height: 100%; border-radius: 3px; transition: width .3s; }
+    .prog-ok   .prog-fill { background: #38a169; }
+    .prog-warn .prog-fill { background: #dd6b20; }
+    .prog-bad  .prog-fill { background: #e53e3e; }
+    .prog-neutral .prog-fill { background: #2b6cb0; }
+    .prog-label { font-size: 11px; color: #718096; margin-top: 2px; text-align: right; }
+
+    .status-pill { font-size: 11px; padding: 2px 8px; border-radius: 12px; font-weight: 700; white-space: nowrap; }
+    .pill-ok   { background: #f0fff4; color: #276749; }
+    .pill-warn { background: #fffaf0; color: #c05621; }
+    .pill-bad  { background: #fff5f5; color: #c53030; }
+    .pill-na   { background: #f7fafc; color: #a0aec0; }
+
+    /* Notes textarea */
+    .notes-area { width: 100%; font-size: 12px; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; resize: vertical; min-height: 40px; color: #4a5568; line-height: 1.5; outline: none; transition: border .15s; font-family: inherit; margin-top: 6px; }
+    .notes-area:focus { border-color: #2b6cb0; }
+    .notes-label { font-size: 11px; color: #a0aec0; }
+
+    /* Totals bar */
+    .total-bar { background: #ebf4ff; border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .total-bar .t-label { font-size: 13px; font-weight: 700; color: #2b6cb0; }
+    .total-bar .t-val   { font-size: 20px; font-weight: 800; color: #1a365d; }
+    .total-bar .t-threshold { font-size: 12px; color: #4a5568; }
+    .total-bar .t-right { display: flex; align-items: center; gap: 14px; }
+
+    /* Threshold info box */
+    .threshold-box { background: #fffff0; border: 1px solid #f6e05e; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #744210; line-height: 1.7; margin-bottom: 14px; }
+    .threshold-box strong { color: #c05621; }
+
+    /* D section item rows have thresholds */
+    .d-threshold-row { display: flex; gap: 16px; margin-top: 4px; flex-wrap: wrap; }
+    .d-threshold-item { font-size: 12px; color: #718096; }
+    .d-threshold-item strong { color: #2d3748; }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .summary-row { grid-template-columns: 1fr 1fr; }
+      .item-row { grid-template-columns: 1fr; }
+      .item-right { align-items: flex-start; }
+      .prog-wrap { width: 100%; }
+      .tabs { flex-wrap: wrap; }
+    }
+
+    /* Print */
+    @media print {
+      body { background: white; }
+      .header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .sum-card, .section-card { box-shadow: none; border: 1px solid #e2e8f0; }
+      .tab-content { display: block !important; }
+      .tabs { display: none; }
+    }
+
+    .save-btn { background: #2b6cb0; color: white; border: none; border-radius: 6px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+    .save-btn:hover { background: #1a4a8a; }
+    .save-indicator { font-size: 12px; color: rgba(255,255,255,0.7); }
+
+    .section-divider { font-size: 13px; font-weight: 700; color: #4a5568; text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 0 6px; border-top: 1px solid #e2e8f0; margin-top: 14px; }
+
+    .highlight-row { background: #f7faff; border-radius: 6px; padding: 8px; }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA / CONFIG
+// ─────────────────────────────────────────────
+const B_ITEMS = [
+  {
+    group: 'B1 研究計畫',
+    items: [
+      {
+        id: 'B1_1', label: 'B1-(1) 中央部會研究計畫',
+        desc: '科技部、教育部、經濟部等中央部會（含農委會農糧署等）之計畫\n主持人 3分/件｜共同主持人 1.5分/件｜協同主持人 0.9分/件｜研究人員 0.3分/件',
+        maxNote: '上限15分 (或10分)'
+      },
+      {
+        id: 'B1_2', label: 'B1-(2) 地方政府/基金會計畫',
+        desc: '地方政府與人民團體或基金會之研究計畫\n主持人 1.5分/件｜共同主持人 0.75分/件｜協同主持人 0.5分/件｜研究人員 0.2分/件',
+        maxNote: '上限同B1'
+      }
+    ]
+  },
+  {
+    group: 'B2 其他學術成就',
+    items: [
+      {
+        id: 'B2_1', label: 'B2-(1) 產學合作',
+        desc: '私立機構透過本校之產學合作計畫\n每件每10萬元 0.3分（不到10萬不採計），每件最高採計 3分\n⚠ 已列B1者不得重複採計'
+      },
+      {
+        id: 'B2_2', label: 'B2-(2) 專利或技術移轉',
+        desc: '國內專利 1分/件｜國際專利 2分/件（登錄制不採計）\n國內技術移轉 0.3分/10萬｜國際技術移轉 0.4分/10萬'
+      },
+      {
+        id: 'B2_3', label: 'B2-(3) 專業期刊編輯',
+        desc: '國內期刊主編 0.2分/年、編輯 0.1分/年\nTSSCI/THCI主編 0.6分/年、編輯 0.3分/年\n國際(非SCIE等)主編 2.5分/年、編輯 1分/年\nScopus特刊主編 3分/年、編輯 1.5分/年\nSCIE/EI/SSCI/AHCI主編 5分/年、編輯 2分/年\n⚠ 審稿(Reviewer)不予採計'
+      },
+      {
+        id: 'B2_4', label: 'B2-(4) 執行或承辦學術性研討會',
+        desc: '國內學術性工作會(workshop) 0.2分｜國內學術性研討會 0.4分\n國際學術性工作會 0.6分｜國際學術性研討會 0.8分\n⚠ 主持人/召集人/總幹事始予計分；國際研討會需3國以上或25%以上外國講者'
+      },
+      {
+        id: 'B2_5', label: 'B2-(5) 擔任專業學會職務',
+        desc: '全國性：理事長(會長) 0.3分/年｜秘書長 0.2分/年｜理監事 0.1分/年\n國際性：理事長(會長) 0.6分/年｜秘書長 0.4分/年｜理監事 0.2分/年\n⚠ 已列B1或C項者不得重複採計'
+      },
+      {
+        id: 'B2_6', label: 'B2-(6) 研討會演講者/主持人/與談人',
+        desc: '國內keynote/plenary 0.4分｜國際keynote/plenary 0.5分\n國內講員/主持人/引言人/與談人 0.2分｜國際 0.3分\n⚠ 口頭發表；多名作者依共同作者人數均分'
+      },
+      {
+        id: 'B2_7', label: 'B2-(7) 執行承辦展演競賽（體育/藝術等）',
+        desc: '國內區域性 0.2分/次｜全國性 0.4分/次｜國際性 0.8分/次',
+        muted: true
+      },
+      {
+        id: 'B2_8', label: 'B2-(8) 教師參與展演競賽',
+        desc: '全國性：第一名 1分、第二名 0.7分、第三名 0.5分、第四名 0.3分…\n國際性：第一名 5分、第二名 4分、第三名 3分…\n奧運：第一名 10分…',
+        muted: true
+      },
+      {
+        id: 'B2_9', label: 'B2-(9) 訓練校運動代表隊',
+        desc: '體育室或有相關運動專長教師訓練校運動代表隊對外競賽\n（請參閱原始評分表）',
+        muted: true
+      },
+      {
+        id: 'B2_10', label: 'B2-(10) 擔任運動賽會裁判',
+        desc: '國內區域性：裁判長 0.2分/年、裁判 0.1分/年\n全國性：裁判長 0.4分/年、裁判 0.2分/年\n國際性：裁判長 0.8分/年、裁判 0.4分/年',
+        muted: true
+      },
+      {
+        id: 'B2_11', label: 'B2-(11) 國家考試或中央部會專業命題委員',
+        desc: '全國性每次 1分｜區域性每次 0.5分'
+      },
+      {
+        id: 'B2_12', label: 'B2-(12) 藝術類教師展演',
+        desc: '個人獨奏(唱)：國際及院轄市級以上場館 5分｜縣市級場館 4分\n雙人聯合展演：國際及院轄市級以上 4分｜縣市級 3分\n三人以上廿人以下：國際 3分｜縣市 2分\n樂團首席：每次 3分；分部首席：每次 2分；團員：每次 1分',
+        muted: true
+      },
+      {
+        id: 'B2_13', label: 'B2-(13) 專業領域特殊榮譽',
+        desc: '國際性特殊榮譽 5分｜全國性特殊榮譽 3分'
+      }
+    ]
+  }
+];
+
+const C_ITEMS = [
+  { id: 'C1', label: 'C1 教學經驗', max: 15, base: 9, threshold70: 10.5,
+    desc: '助教第五年起、講師/助理教授/副教授第四年起，每學期 +0.5分（不滿一學期不計）\n曾任他校教學年資最高採計 1.5分；借調返校折半計算' },
+  { id: 'C2', label: 'C2 教學改進', max: 30, base: 16, threshold70: 21,
+    desc: '授課計畫周延性(可酌減)、出版大學以上用書(+0.5~3分)\n編撰教材/e化教材等每門課+0.5~3分(最高3分)、全英語/通識/磨課師課程+0.5~3分\n申請教育部教學計畫通過+1分/項(最高3分)' },
+  { id: 'C3', label: 'C3 課業輔導', max: 15, base: 8, threshold70: 10.5,
+    desc: '校外實習輔導 +1分/年、開設學分班或暑假補修班 +0.5分/門(最高2分)\n指導實務專題每組 +0.2分、碩士生論文 +0.4分/人、博士生論文 +0.8分/人(最高2分)' },
+  { id: 'C4', label: 'C4 施教績效', max: 20, base: 10, threshold70: 14,
+    desc: '教學意見調查：A等(90分↑)+1分/學期、B等+0.5分、C等±0分、D等-0.5分、E等-1分\n指導學生參賽獲獎：國內+1分、國際+3分\n獲頒教學獎勵 +1~3分' },
+  { id: 'C5', label: 'C5 教務配合與整體表現', max: 20, base: 12, threshold70: 14,
+    desc: '擔任招生工作每次+0.2分(最高3分)、參與校院定必修課程規劃每學期+0.25分(最高3分)\n期末成績準時上傳+1分/學期；教學研習每學期達4小時+0.5分' }
+];
+
+const D_ITEMS = [
+  { id: 'D1', label: 'D1 行政服務', max: 20, min: 14,
+    desc: '兼任各級主管 +2分/年(滿年計)、委員會委員/工作小組成員 +1分/件(以6分為限)\n其他熱心協助校內行政事務（主管簽註）+2~4分' },
+  { id: 'D2', label: 'D2 輔導服務', max: 60, min: 42,
+    desc: '擔任導師每學期+1分(最高5分)、優良導師院級+4分/校級+8分\n社團指導教師每年+1分(最高5分)、全國性競賽獲獎+8分\n國際化推動工作委員+1分/年、職涯導師+1分/學年' },
+  { id: 'D3', label: 'D3 推廣服務', max: 20, min: 14,
+    desc: '擔任評鑑/甄選委員/論文審查委員/推廣教授 +1分/件\n擔任演講/研討會共同主持人/與談人 +0.2~0.5分/件\n全國性學會理事長+0.3分/年、秘書長+0.2分/年、理監事+0.1分/年\n農業推廣委員會推廣教師 +2分/年；每年最高 4分' }
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const STORAGE_KEY = 'npust_promotion_tracker_v1';
+let state = loadState();
+
+function defaultState() {
+  const s = { meta: { name: '', dept: '', limit: 15 }, B: {}, C: {}, D: {} };
+  B_ITEMS.forEach(g => g.items.forEach(it => { s.B[it.id] = { score: 0, notes: '' }; }));
+  C_ITEMS.forEach(it => { s.C[it.id] = { score: 0, notes: '' }; });
+  D_ITEMS.forEach(it => { s.D[it.id] = { score: 0, notes: '' }; });
+  return s;
+}
+
+function loadState() {
+  try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : defaultState(); }
+  catch(e) { return defaultState(); }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  const ind = document.getElementById('save-indicator');
+  if (ind) { ind.textContent = '已儲存 ✓'; setTimeout(() => { ind.textContent = ''; }, 2000); }
+}
+
+// ─────────────────────────────────────────────
+// CALCULATIONS
+// ─────────────────────────────────────────────
+function calcB() {
+  let b1 = 0, b2 = 0;
+  B_ITEMS.forEach(g => g.items.forEach(it => {
+    const v = +state.B[it.id]?.score || 0;
+    if (it.id.startsWith('B1_')) b1 += v;
+    else b2 += v;
+  }));
+  const limit = state.meta.limit || 15;
+  const total = Math.min(b1 + b2, limit);
+  return { b1, b2, total, limit };
+}
+
+function calcC() {
+  let total = 0;
+  const maxTotal = 100;
+  C_ITEMS.forEach(it => { total += Math.min(+state.C[it.id]?.score || 0, it.max); });
+  return { total, maxTotal, threshold: 70 };
+}
+
+function calcD() {
+  const results = {};
+  let allOk = true;
+  D_ITEMS.forEach(it => {
+    const score = Math.min(+state.D[it.id]?.score || 0, it.max);
+    const ok = score >= it.min;
+    results[it.id] = { score, ok };
+    if (!ok) allOk = false;
+  });
+  return { results, allOk };
+}
+
+function getStatus(val, threshold, max) {
+  if (threshold == null) {
+    const pct = max ? val / max : 0;
+    if (pct >= 0.9) return 'ok';
+    if (pct >= 0.6) return 'warn';
+    return 'bad';
+  }
+  if (val >= threshold) return 'ok';
+  if (val >= threshold * 0.85) return 'warn';
+  return 'bad';
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+let activeTab = 'B';
+
+function statusEmoji(s) { return s === 'ok' ? '✅ 達標' : s === 'warn' ? '⚠️ 接近' : '❌ 未達'; }
+function statusPill(s, text) { return `<span class="status-pill pill-${s}">${text || statusEmoji(s)}</span>`; }
+function progressBar(val, max, cls) {
+  const pct = Math.min(100, max ? Math.round(val / max * 100) : 0);
+  return `<div class="prog-wrap prog-${cls}"><div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div><div class="prog-label">${val.toFixed(1)} / ${max} (${pct}%)</div></div>`;
+}
+
+function renderSummary() {
+  const bCalc = calcB(); const cCalc = calcC(); const dCalc = calcD();
+  const bSt = getStatus(bCalc.total, null, bCalc.limit);
+  const cSt = getStatus(cCalc.total, cCalc.threshold, cCalc.maxTotal);
+  const dSt = dCalc.allOk ? 'ok' : Object.values(dCalc.results).every(r => !r.ok) ? 'bad' : 'warn';
+  return `
+    <div class="summary-row">
+      <div class="sum-card ${bSt}" onclick="switchTab('B')">
+        <div class="s-label">B 研究</div>
+        <div class="s-score">${bCalc.total.toFixed(1)}<span style="font-size:14px;font-weight:400;"> / ${bCalc.limit}分</span></div>
+        <div class="s-status">${statusEmoji(bSt)}（B1: ${bCalc.b1.toFixed(1)} + B2: ${bCalc.b2.toFixed(1)}）</div>
+      </div>
+      <div class="sum-card ${cSt}" onclick="switchTab('C')">
+        <div class="s-label">C 教學</div>
+        <div class="s-score">${cCalc.total.toFixed(1)}<span style="font-size:14px;font-weight:400;"> / 100分</span></div>
+        <div class="s-status">${statusEmoji(cSt)}（需≥70分）</div>
+      </div>
+      <div class="sum-card ${dSt}" onclick="switchTab('D')">
+        <div class="s-label">D 輔導與服務</div>
+        <div class="s-score" style="font-size:18px;">${Object.values(dCalc.results).filter(r=>r.ok).length}<span style="font-size:14px;font-weight:400;"> / 3 項達標</span></div>
+        <div class="s-status">${statusEmoji(dSt)}（各項需≥70%）</div>
+      </div>
+    </div>`;
+}
+
+function renderBTab() {
+  const bCalc = calcB();
+  let html = `
+    <div class="section-card">
+      <div class="limit-selector">
+        <label>研究項目上限：</label>
+        <select id="b-limit-sel" onchange="onLimitChange(this.value)">
+          <option value="15" ${(state.meta.limit||15)==15?'selected':''}>最高 15分（B類）</option>
+          <option value="10" ${(state.meta.limit||15)==10?'selected':''}>最高 10分（C/D類）</option>
+        </select>
+        <span style="color:#4a5568;font-size:12px;">B1+B2合計不超過此上限直接計入升等評分表</span>
+      </div>
+      <div class="threshold-box">
+        <strong>計算方式：</strong>研究得分 = B1小計 + B2小計，合計最高以 <strong>${bCalc.limit}分</strong> 為限。
+        B1與B2各有上限（依類別最高15分或10分），合計亦不超過選擇上限。
+      </div>`;
+
+  B_ITEMS.forEach(group => {
+    html += `<div class="item-group">`;
+    const isB1 = group.group.startsWith('B1');
+    html += `<div class="item-group-title">${group.group} <span class="badge badge-blue">${isB1?'研究計畫':'其他學術成就'}</span></div>`;
+    group.items.forEach(item => {
+      const val = +state.B[item.id]?.score || 0;
+      const notes = state.B[item.id]?.notes || '';
+      const isMuted = item.muted ? 'style="opacity:0.6"' : '';
+      const pct = bCalc.limit > 0 ? Math.min(100, Math.round(val / bCalc.limit * 100)) : 0;
+      html += `
+        <div class="item-row" ${isMuted}>
+          <div>
+            <div class="item-label">${item.label}${item.muted ? ' <span style="font-size:11px;color:#a0aec0;">（藝術/體育類）</span>' : ''}</div>
+            <div class="item-desc">${item.desc}</div>
+            <div><span class="notes-label">備註：</span><textarea class="notes-area" rows="1" placeholder="輸入備註或已完成項目列表…"
+              oninput="onNotes('B','${item.id}',this.value)">${escHtml(notes)}</textarea></div>
+          </div>
+          <div class="item-right">
+            <div class="score-input-wrap">
+              <span>得分</span>
+              <input class="score-input" type="number" min="0" step="0.1" value="${val}"
+                oninput="onScore('B','${item.id}',this.value)">
+              <span>分</span>
+            </div>
+            <div class="prog-wrap prog-neutral">
+              <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+              <div class="prog-label">${val.toFixed(1)}分</div>
+            </div>
+          </div>
+        </div>`;
+    });
+    html += `</div>`;
+  });
+
+  const bSt = getStatus(bCalc.total, null, bCalc.limit);
+  html += `
+    <div class="total-bar">
+      <div>
+        <div class="t-label">研究總得分（計入升等）</div>
+        <div class="t-threshold">B1小計 ${bCalc.b1.toFixed(1)}分 + B2小計 ${bCalc.b2.toFixed(1)}分，上限 ${bCalc.limit}分</div>
+      </div>
+      <div class="t-right">
+        <div class="t-val">${bCalc.total.toFixed(1)} 分</div>
+        ${statusPill(bSt, bSt==='ok'? `✅ 達到上限 ${Math.round(bCalc.total/bCalc.limit*100)}%` : bSt==='warn'? `⚠️ ${Math.round(bCalc.total/bCalc.limit*100)}%` : `❌ ${Math.round(bCalc.total/bCalc.limit*100)}%`)}
+      </div>
+    </div>
+  </div>`;
+  return html;
+}
+
+function renderCTab() {
+  const cCalc = calcC();
+  let html = `<div class="section-card">
+    <div class="threshold-box">
+      <strong>門檻要求：</strong>教學得分（C1+C2+C3+C4+C5）須達 <strong>70分以上（≥70/100）</strong>方得提出升等。
+      最終教學得分 = 原始總分 × 20%（計入升等評分表約佔20分）。
+    </div>`;
+
+  C_ITEMS.forEach(item => {
+    const val = Math.min(+state.C[item.id]?.score || 0, item.max);
+    const notes = state.C[item.id]?.notes || '';
+    const pct = Math.min(100, Math.round(val / item.max * 100));
+    const baseRatio = val / item.max;
+    const cls = val >= item.threshold70 ? 'ok' : val >= item.threshold70 * 0.8 ? 'warn' : 'bad';
+    html += `
+      <div class="item-row">
+        <div>
+          <div class="item-label">${item.label} <span style="font-size:11px;color:#718096;">（基準分 ${item.base}｜上限 ${item.max}分）</span></div>
+          <div class="item-desc">${item.desc}</div>
+          <div><span class="notes-label">備註：</span><textarea class="notes-area" rows="1" placeholder="輸入備註或具體事項…"
+            oninput="onNotes('C','${item.id}',this.value)">${escHtml(notes)}</textarea></div>
+        </div>
+        <div class="item-right">
+          <div class="score-input-wrap">
+            <span>得分</span>
+            <input class="score-input" type="number" min="0" max="${item.max}" step="0.1" value="${val}"
+              oninput="onScore('C','${item.id}',this.value)">
+            <span>/ ${item.max}</span>
+          </div>
+          ${progressBar(val, item.max, cls)}
+          ${statusPill(cls, val >= item.max*0.7 ? `✅ ${pct}%` : val >= item.max*0.6 ? `⚠️ ${pct}%` : `❌ ${pct}%`)}
+        </div>
+      </div>`;
+  });
+
+  const cSt = getStatus(cCalc.total, cCalc.threshold, cCalc.maxTotal);
+  html += `
+    <div class="total-bar">
+      <div>
+        <div class="t-label">教學原始總分</div>
+        <div class="t-threshold">需 ≥ 70分；最終計入升等分數 = 總分 × 20%</div>
+      </div>
+      <div class="t-right">
+        <div class="t-val">${cCalc.total.toFixed(1)} <span style="font-size:13px;font-weight:400;">/ 100</span></div>
+        <div>
+          ${statusPill(cSt)}
+          <div style="font-size:12px;color:#718096;margin-top:4px;">計入升等：<strong>${(cCalc.total*0.2).toFixed(1)}分</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  return html;
+}
+
+function renderDTab() {
+  const dCalc = calcD();
+  let html = `<div class="section-card">
+    <div class="threshold-box">
+      <strong>門檻要求（各項獨立）：</strong>
+      D1 行政服務 ≥ <strong>14分</strong>（70% of 20）｜
+      D2 輔導服務 ≥ <strong>42分</strong>（70% of 60）｜
+      D3 推廣服務 ≥ <strong>14分</strong>（70% of 20）<br>
+      ⚠ 三項均達標方得提出升等。
+    </div>`;
+
+  D_ITEMS.forEach(item => {
+    const score = Math.min(+state.D[item.id]?.score || 0, item.max);
+    const notes = state.D[item.id]?.notes || '';
+    const ok = score >= item.min;
+    const cls = ok ? 'ok' : score >= item.min * 0.85 ? 'warn' : 'bad';
+    html += `
+      <div class="item-row">
+        <div>
+          <div class="item-label">${item.label}
+            <span style="font-size:11px;color:#718096;">（最低門檻 <strong style="color:${ok?'#276749':'#c53030'}">${item.min}分</strong>｜上限 ${item.max}分）</span>
+          </div>
+          <div class="item-desc">${item.desc}</div>
+          <div><span class="notes-label">備註：</span><textarea class="notes-area" rows="1" placeholder="輸入備註或具體服務事項…"
+            oninput="onNotes('D','${item.id}',this.value)">${escHtml(notes)}</textarea></div>
+        </div>
+        <div class="item-right">
+          <div class="score-input-wrap">
+            <span>得分</span>
+            <input class="score-input" type="number" min="0" max="${item.max}" step="0.1" value="${score}"
+              oninput="onScore('D','${item.id}',this.value)">
+            <span>/ ${item.max}</span>
+          </div>
+          ${progressBar(score, item.max, cls)}
+          ${statusPill(cls, ok ? `✅ 達標 (${score}≥${item.min})` : `❌ 未達標 (${score}<${item.min}，差 ${(item.min-score).toFixed(1)}分)`)}
+        </div>
+      </div>`;
+  });
+
+  html += `
+    <div class="total-bar">
+      <div>
+        <div class="t-label">輔導與服務 總覽</div>
+        <div class="t-threshold">三項均需≥70%方能申請升等</div>
+      </div>
+      <div class="t-right">
+        <div class="t-val">${Object.values(dCalc.results).filter(r=>r.ok).length} / 3 <span style="font-size:13px;font-weight:400;">項達標</span></div>
+        ${statusPill(dCalc.allOk?'ok':'bad', dCalc.allOk?'✅ 全部達標':'❌ 尚有未達標項目')}
+      </div>
+    </div>
+  </div>`;
+  return html;
+}
+
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function render() {
+  const bCalc = calcB(); const cCalc = calcC(); const dCalc = calcD();
+  document.getElementById('root').innerHTML = `
+    <div class="header">
+      <div class="header-top">
+        <div>
+          <h1>🎓 屏科大副教授升等進度追蹤</h1>
+          <p>國立屏東科技大學 人文暨社會科學院</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="save-indicator" id="save-indicator"></span>
+          <button class="save-btn" onclick="saveState()">💾 儲存</button>
+          <button class="save-btn" onclick="window.print()" style="background:rgba(255,255,255,0.2)">🖨️ 列印</button>
+        </div>
+      </div>
+      <div class="meta-inputs">
+        <input type="text" placeholder="教師姓名" value="${escHtml(state.meta.name||'')}"
+          oninput="state.meta.name=this.value" style="min-width:120px;">
+        <input type="text" placeholder="任教系所" value="${escHtml(state.meta.dept||'')}"
+          oninput="state.meta.dept=this.value" style="min-width:180px;">
+      </div>
+    </div>
+
+    ${renderSummary()}
+
+    <div style="padding:0 20px;">
+      <div class="tabs">
+        <button class="tab-btn ${activeTab==='B'?'active':''}" onclick="switchTab('B')">📚 B 研究</button>
+        <button class="tab-btn ${activeTab==='C'?'active':''}" onclick="switchTab('C')">🏫 C 教學</button>
+        <button class="tab-btn ${activeTab==='D'?'active':''}" onclick="switchTab('D')">🤝 D 輔導與服務</button>
+      </div>
+
+      <div class="tab-content ${activeTab==='B'?'active':''}">
+        ${renderBTab()}
+      </div>
+      <div class="tab-content ${activeTab==='C'?'active':''}">
+        ${renderCTab()}
+      </div>
+      <div class="tab-content ${activeTab==='D'?'active':''}">
+        ${renderDTab()}
+      </div>
+    </div>
+
+    <div style="text-align:center;font-size:11px;color:#a0aec0;padding:20px 0 30px;">
+      資料僅儲存於本機瀏覽器（LocalStorage）｜規則依據：屏科大人文暨社會科學院教師升等研究項目考核評分表(B類)及教師升等項目考核評分表(C、D類)
+    </div>`;
+}
+
+// ─────────────────────────────────────────────
+// EVENT HANDLERS
+// ─────────────────────────────────────────────
+function switchTab(tab) {
+  activeTab = tab;
+  render();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function onScore(section, id, val) {
+  state[section][id].score = parseFloat(val) || 0;
+  // Re-render summary only (avoid full re-render which loses focus)
+  const sumEl = document.querySelector('.summary-row');
+  if (sumEl) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = renderSummary();
+    sumEl.replaceWith(tmp.firstElementChild);
+  }
+  saveState();
+}
+
+function onNotes(section, id, val) {
+  state[section][id].notes = val;
+  // debounced save
+  clearTimeout(onNotes._t);
+  onNotes._t = setTimeout(saveState, 800);
+}
+
+function onLimitChange(val) {
+  state.meta.limit = parseInt(val) || 15;
+  saveState();
+  render();
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
